@@ -24,6 +24,11 @@ export default [
         items: [
           {
             type: 'doc',
+            id: 'release-notes/release-version-12/version-12-1-x/12.1.3',
+            label: '12.1.3',
+          },
+          {
+            type: 'doc',
             id: 'release-notes/release-version-12/version-12-1-x/12.1.2',
             label: '12.1.2',
           },
