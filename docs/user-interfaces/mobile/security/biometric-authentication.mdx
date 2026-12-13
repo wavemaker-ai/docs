@@ -1,0 +1,228 @@
+---
+title: "Biometric Authentication"
+sidebar_label: "Biometric Authentication"
+last_update: { author: "Virri Praneeth Reddy" }
+---
+
+WaveMaker React Native apps can prompt the user to verify with Face ID, Touch ID, or a fingerprint before a screen or action is made available. Both approaches below use the device's native biometric prompt through the Expo `expo-local-authentication` package:
+
+- **`BiometricService`**: a built-in service that handles hardware and enrollment checks, error handling, and user-facing messages.
+- **`expo-local-authentication` plugin**: the package is added in **Build Preferences** and called from page scripts, with every check and message written in the script.
+
+Biometric verification runs entirely on the device and requires no backend integration.
+
+---
+
+## Prerequisites
+
+- A WaveMaker React Native project.
+- A physical device or emulator with a screen lock and at least one fingerprint or face enrolled.
+
+---
+
+## Choose an approach
+
+|                     | `BiometricService`                                                           | `expo-local-authentication` plugin                                                                                |
+| ------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Setup               | None. The package is included at build time.                                 | Add the plugin in **Build Preferences**.                                                                          |
+| Code per prompt     | One `authenticate()` call.                                                   | Web, hardware, and enrollment checks, the prompt call, and error handling.                                        |
+| Errors and messages | Mapped to a fixed set of reasons, with default messages for Android and iOS. | Raw error codes from the package, mapped to messages in the script.                                               |
+| Extra options       | `prompt`, `cancelLabel`, `allowDeviceFallback`, `requireConfirmation`.       | All package options, including `fallbackLabel`, `biometricsSecurityLevel`, and listing supported biometric types. |
+
+`BiometricService` is recommended for most apps. Use the `expo-local-authentication` plugin when the app needs an option the service does not provide, or full control over each step.
+
+:::caution
+Use one approach per app. If an app moves from `BiometricService` to calling the plugin in page scripts, add the plugin in **Build Preferences** before removing the last `App.getDependency('BiometricService')` call. Otherwise the package is no longer included in the build.
+:::
+
+---
+
+## Use BiometricService
+
+### Access the service
+
+Retrieve the service in any page, partial, or app-level script:
+
+```javascript
+const biometric = App.getDependency('BiometricService');
+```
+
+:::note
+Reference the service with the exact string literal `'BiometricService'`. WaveMaker uses it at build time to include the required native package in the app. No package installation or `app.json` change is needed.
+:::
+
+### Prompt for biometric verification
+
+`authenticate()` shows the system biometric prompt and resolves when the user completes or dismisses it. It does not throw.
+
+```javascript
+Page.unlockTap = function ($event, widget) {
+    App.getDependency('BiometricService')
+        .authenticate({ prompt: 'Unlock MyApp' })
+        .then(function (result) {
+            if (result.success) {
+                // Verification passed: continue with the protected action.
+            } else {
+                Page.Widgets.message.caption = result.message;
+            }
+        });
+};
+```
+
+| Result field | Description                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `success`    | `true` when the user passes the biometric check.                                                                 |
+| `message`    | Text describing why verification did not complete, suitable for display. Present only when `success` is `false`. |
+
+### Options
+
+| Option                | Description                                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`              | Text shown on the system prompt.                                                                                                                          |
+| `cancelLabel`         | Label of the cancel button.                                                                                                                               |
+| `allowDeviceFallback` | Set to `false` to accept biometrics only. The default `true` also allows the device PIN or passcode.                                                      |
+| `requireConfirmation` | Android only. Face unlock shows an extra confirm button by default. Set to `false` to skip it. Keep the default for payments and other sensitive actions. |
+
+```javascript
+App.getDependency('BiometricService')
+    .authenticate({
+        prompt: 'Confirm your identity',
+        cancelLabel: 'Not now',
+        allowDeviceFallback: false,
+    })
+    .then(function (result) {
+        // Handle the result as shown above.
+    });
+```
+
+### Other methods
+
+| Method               | Description                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `isAvailable()`      | Resolves `{ available: boolean }`. Use it to show biometric options only on devices that support them.                      |
+| `getSecurityLevel()` | Resolves `none`, `passcode`, `biometric_weak`, `biometric_strong`, or `unknown`. Use it to require a stronger device setup. |
+| `cancel()`           | Closes a prompt that is currently displayed (Android only).                                                                 |
+
+```javascript
+App.getDependency('BiometricService')
+    .isAvailable()
+    .then(function (check) {
+        Page.Widgets.unlockButton.show = check.available;
+    });
+```
+
+---
+
+## Use the expo-local-authentication plugin
+
+### Add the plugin
+
+In **Project Configuration**, open **Build Preferences** and select the **Plugins** tab. Under **More Plugins**, choose the **Expo** source, select `expo-local-authentication`, and save. See [Third-party Expo plugins](../device-capabilities-mobile/third-party-expo-plugins) for details on the **Plugins** tab.
+
+The first build after adding the plugin requires a native rebuild.
+
+### Prompt for biometric verification
+
+`authenticateAsync()` shows the system prompt and resolves `{ success, error }`. Load the package with `require` in the page script. The handler must be `async` to use `await`.
+
+```javascript
+Page.authenticateTap = async function ($event, widget) {
+    const LocalAuthentication = require('expo-local-authentication');
+    var result = '';
+    try {
+        const results = await LocalAuthentication.authenticateAsync();
+        if (results.success) {
+            Page.msgerror = false;
+            result = 'Successfully authenticated';
+        } else if (results.error === 'unknown') {
+            Page.msgerror = true;
+            result = 'Biometric authentication has been disabled';
+        } else if (
+            results.error === 'user_cancel' ||
+            results.error === 'system_cancel' ||
+            results.error === 'app_cancel'
+        ) {
+            Page.msgerror = true;
+            result = 'Authentication process has been cancelled';
+        } else if (results.error === 'not_available') {
+            Page.msgerror = true;
+            result = 'BioMetric Authentication is not enabled';
+        }
+    } catch (error) {
+        Page.msgerror = true;
+        result = 'There was an error in authentication';
+    }
+    Page.Widgets.message.show = true;
+    Page.Widgets.resetauth.show = true;
+    Page.Widgets.authenticate.show = false;
+    Page.Widgets.message.caption = result;
+    Page.refresh();
+};
+```
+
+To accept biometrics only, pass options to `authenticateAsync`:
+
+```javascript
+const results = await LocalAuthentication.authenticateAsync({
+    disableDeviceFallback: true,
+    requireConfirmation: false,
+    cancelLabel: 'cancel',
+    promptMessage: 'Authenticate with Biometric',
+});
+```
+
+Other `error` values include `lockout`, `not_enrolled`, `passcode_not_set`, `user_fallback`, and `timeout`. Add branches for the ones the app needs to handle. The widget names and `Page.msgerror` are from the example page.
+
+### Options
+
+| Option                    | Description                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `promptMessage`           | Text shown on the system prompt.                                                 |
+| `cancelLabel`             | Label of the cancel button.                                                      |
+| `disableDeviceFallback`   | Set to `true` to accept biometrics only.                                         |
+| `requireConfirmation`     | Android only. Set to `false` to skip the extra confirm button after face unlock. |
+| `fallbackLabel`           | iOS only. Label of the fallback button.                                          |
+| `biometricsSecurityLevel` | Android only. Set to `'strong'` to accept only Class 3 biometrics.               |
+
+`supportedAuthenticationTypesAsync()` lists the biometric types the device supports, and `getEnrolledLevelAsync()` returns the enrolled security level. See the [Expo documentation](https://docs.expo.dev/versions/latest/sdk/local-authentication/) for the full API.
+
+---
+
+## Platform behavior
+
+| Platform | Supported methods                                            |
+| -------- | ------------------------------------------------------------ |
+| iOS      | Face ID, Touch ID                                            |
+| Android  | Fingerprint and face unlock (device-dependent)               |
+| Web      | Not supported. The prompt is unavailable in the web preview. |
+
+Face ID is not available in Expo Go. Use a development build.
+
+### Face ID permission text
+
+iOS shows a permission message the first time the app uses Face ID. Both approaches add it automatically with the default text:
+
+> Allow $(PRODUCT\_NAME) to use Face ID
+
+`$(PRODUCT_NAME)` is replaced with the app name at build time. No `app.json` change is required.
+
+To use different wording, add the `expo-local-authentication` entry to `expo.plugins` in `app.json`:
+
+```json
+{
+  "expo": {
+    "plugins": [
+      ["expo-local-authentication", { "faceIDPermission": "Allow $(PRODUCT_NAME) to unlock your account with Face ID" }]
+    ]
+  }
+}
+```
+
+If `expo.plugins` already has other entries, add this entry to the existing list.
+
+---
+
+## Things to know
+
+- Verification confirms that a person enrolled on the device passed the check. It does not identify a specific user to a server. Server-side resources stay protected by the app's existing authentication.
+- The prompt is not displayed in the web preview. Test on a physical device or emulator.

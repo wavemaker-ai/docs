@@ -352,6 +352,18 @@ export default [
       },
     ],
   },
+  {
+    type: 'category',
+    label: 'Security',
+    collapsible: true,
+    collapsed: true,
+    items: [
+      {
+        type: 'doc',
+        id: 'user-interfaces/mobile/security/biometric-authentication',
+      },
+    ],
+  },
 
   {
     type: 'category',
@@ -449,7 +461,7 @@ export default [
   },
   {
     type: 'category',
-    label: 'device-capabilities-mobile',
+    label: 'Advanced customization',
     collapsible: true,
     collapsed: true,
     items: [
