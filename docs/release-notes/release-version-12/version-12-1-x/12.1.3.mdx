@@ -1,0 +1,106 @@
+---
+last_update: { author: 'Shahnawaz Ahmed' }
+hide_table_of_contents: true
+hide_title: true
+
+---
+
+<Common.WaveMakerAIHeading scale={1.5} />
+
+WaveMaker AI 12.1.3 Overview\...
+
+For details about the technology stack upgrades, refer to [Technology Stack](/tech-stack?v=12-1-3).
+
+## 12.1.3
+
+*Release date: 21 December 2026*
+
+<ReleaseNotesTabs>
+  <TabItem name="Features">
+    <Accordian title="User Interface">
+      {/* Content */}
+    </Accordian>
+
+    <Accordian title="Backend">
+      {/* Content */}
+    </Accordian>
+
+    <Accordian title="Platform">
+      {/* Content */}
+
+      - ### ESLint validation on WAR and React Native exports <Pill type="web" /> <Pill type="mobile" />
+
+        Exporting a WAR or React Native ZIP now runs ESLint on your project source files, and the export fails if any rule set to Error is violated.
+
+        Enable it in **Settings** > **Build Preferences** > **ESLint**, and set each rule's severity there.
+    </Accordian>
+
+    <Accordian title="Product Ecosystem">
+      {/* Content */}
+    </Accordian>
+  </TabItem>
+
+  <TabItem name="Enhancements">
+    <Accordian title="User Interface">
+      {/* Content */}
+
+      - ### Right nav panel for mobile pages <Pill type="mobile" />
+
+        Mobile pages can now have a Right panel widget, filled from a partial, that a menu button in the navbar opens and closes, and two new Studio page layouts include it.
+
+        Set the panel's `animation` to `slide-in` or `slide-over`, and change the navbar button with `rightnavpaneliconclass` and `on-rightdrawerbuttonpress`.
+
+      - ### Select and cancel events for date widgets <Pill type="mobile" />
+
+        The Date, DateTime, and Time widgets, including form fields of those types, now have `onSelect` and `onCancel` events that run when the user confirms or dismisses the picker.
+    </Accordian>
+
+    <Accordian title="Backend">
+      {/* Content */}
+    </Accordian>
+
+    <Accordian title="Platform">
+      {/* Content */}
+
+      - ### Mobile Agent for mobile app building <Pill type="mobile" />
+
+        Mobile Agent (`wm_mobile_agent`), formerly Mobile Screenshot to Code Agent, builds mobile apps from a description, screenshot or Figma design, covering pages, partials, styling and native device features.
+
+        [Documentation](../../../developing-with-agents/reference/supported-agents)
+    </Accordian>
+
+    <Accordian title="Product Ecosystem">
+      {/* Content */}
+    </Accordian>
+  </TabItem>
+
+  <TabItem name="Bug Fixes">
+    <Accordian title="User Interface">
+      {/* Content */}
+
+      - ### Keyboard handling in Bottom Sheet <Pill type="mobile" />
+
+        Fixed buttons and fields in a Bottom Sheet needing two taps while the keyboard is open, and added `onBottomsheetkeyboardopen` and `onBottomsheetkeyboardclose` events.
+
+      - ### Rename the deployed React app page URL prefix <Pill type="web" />
+
+        Deployed React app page URL prefix from react-pages to routes
+
+      - ### Render customExpression cells under a strict script CSP <Pill type="web" />
+
+        Strict script CSP enabled for rendering customExpression cells in react runtime
+    </Accordian>
+
+    <Accordian title="Backend">
+      {/* Content */}
+    </Accordian>
+
+    <Accordian title="Platform">
+      {/* Content */}
+    </Accordian>
+
+    <Accordian title="Product Ecosystem">
+      {/* Content */}
+    </Accordian>
+  </TabItem>
+</ReleaseNotesTabs>
